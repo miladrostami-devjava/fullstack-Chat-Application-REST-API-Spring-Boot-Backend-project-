@@ -5,10 +5,7 @@ import com.onlinechat.domain.model.enums.RoomType;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "chat_rooms")
@@ -37,7 +34,7 @@ public class ChatRoom {
 
 
     @Builder.Default
-    private Set<ChatUser> participants = new HashSet<>();
+    private List<ChatUser> participants = new ArrayList<>();
 
 
     @Enumerated(EnumType.STRING)
@@ -45,4 +42,8 @@ public class ChatRoom {
 
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL)
     private List<ChatMessage> messages;
+
+
+
+
 }

@@ -1,5 +1,6 @@
 package com.onlinechat.service.impl;
 
+import com.onlinechat.domain.dto.UserDTO;
 import com.onlinechat.domain.dto.UserSessionDTO;
 import com.onlinechat.domain.model.ChatRoom;
 import com.onlinechat.domain.model.ChatUser;
@@ -15,9 +16,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,11 @@ public class UserSessionServiceImpl implements UserSessionService {
     private final UserSessionMapper mapper;
     private final UserSessionRepository  userSessionRepository;
     private final UserService userService;
+    private static final long ONLINE_THRESHOLD_MINUTES = 5; // کاربر در ۵ دقیقه گذشته آنلاین محسوب می‌شود
+
+    // Threshold: کاربران که بیش از 5 دقیقه غیرفعال بوده‌اند را آفلاین در نظر بگیر
+  private final   Instant threshold = Instant.now().minus(Duration.ofMinutes(5));
+
 
     // ایجاد یا به‌روزرسانی session
     @PreAuthorize("#userId == principal.id or hasRole('ADMIN')")
@@ -116,13 +124,56 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public List<String> getOnlineUsernames(UUID roomId) {
-        return null;
+        Instant threshold = Instant.now().minusSeconds(ONLINE_THRESHOLD_MINUTES * 60);
+        List<UserSessionDTO> sessions;
+
+        if (roomId != null) {
+            sessions = sessionRepository.findByRoom_Id(roomId).stream()
+                    .filter(s -> s.getLastActiveAt().isAfter(threshold))
+                    .map(mapper::toDTO)
+                    .toList();
+        } else {
+            sessions = sessionRepository.findActiveSince(threshold).stream()
+                    .map(mapper::toDTO)
+                    .toList();
+        }
+
+        return sessions.stream()
+                .map(UserSessionDTO::getUserId)
+                .map(userService::getById)
+                .map(UserDTO::getUsername)
+                .distinct()
+                .toList();
     }
+
 
     @Override
     public List<ChatUser> findOfflineParticipants(UUID roomId) {
-        return null;
+
+
+        // تمام کاربران اتاق
+        ChatRoom room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Room not found: " + roomId));
+
+        List<ChatUser> allParticipants = room.getParticipants(); // فرض بر این‌که در ChatRoom لیست participants داریم
+
+        // کاربران آنلاین در این اتاق
+        List<UserSession> activeSessions = userSessionRepository.findByRoom_Id(roomId)
+                .stream()
+                .filter(s -> s.getLastActiveAt().isAfter(threshold))
+                .toList();
+
+        // استخراج ID کاربران آنلاین
+        Set<UUID> onlineUserIds = activeSessions.stream()
+                .map(s -> s.getUser().getId())
+                .collect(Collectors.toSet());
+
+        // کاربران آفلاین = کل کاربران اتاق - کاربران آنلاین
+        return allParticipants.stream()
+                .filter(user -> !onlineUserIds.contains(user.getId()))
+                .toList();
     }
+
 
 
 }

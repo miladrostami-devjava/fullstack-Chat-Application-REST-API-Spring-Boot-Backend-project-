@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,5 +40,9 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     @Modifying
     @Query("DELETE FROM UserSession s WHERE s.lastActiveAt < :date")
     void deleteInactiveSessionsOlderThan(@Param("date") Instant date);
+
+
+    List<UserSession> findByLastActiveAtBefore(LocalDateTime threshold);
+
 
 }
