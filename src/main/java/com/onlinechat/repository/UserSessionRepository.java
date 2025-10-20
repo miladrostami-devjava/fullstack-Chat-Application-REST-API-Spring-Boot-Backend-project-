@@ -42,7 +42,7 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     void deleteInactiveSessionsOlderThan(@Param("date") Instant date);
 
 
-    List<UserSession> findByLastActiveAtBefore(LocalDateTime threshold);
+    List<UserSession> findByLastActiveAtBefore(Instant threshold);
 
 
 }

@@ -1,6 +1,5 @@
 package com.onlinechat.domain.model;
 
-import com.onlinechat.domain.model.enums.Role;
 import com.onlinechat.domain.model.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -62,8 +61,8 @@ public class ChatUser {
     private String language;
     private String timezone;
 
-    @Enumerated(EnumType.STRING)
-    private Role role;
+    //@Enumerated(EnumType.STRING)
+   // private Role role;
 
     @Enumerated(EnumType.STRING)
     private UserStatus status;
@@ -72,5 +71,14 @@ public class ChatUser {
     private Set<ChatRoom> rooms = new HashSet<>();
 
     private Instant lastActiveAt;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "user_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set<com.onlinechat.domain.model.Role> roles = new HashSet<>();
+
 
 }

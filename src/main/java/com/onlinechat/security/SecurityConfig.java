@@ -29,7 +29,7 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    @Bean
+/*    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -40,12 +40,86 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**").permitAll()  // وب‌سوکت
                         .requestMatchers("/api/users/chat/register").permitAll()  // اضافه شده
                         .requestMatchers("/api/users/chat/login").permitAll()  // اضافه شده
+
+
+                        // ✅ مسیرهای Swagger را آزاد کن
+//                        .requestMatchers(
+//                                "/swagger-ui/**",
+//                                "/v3/api-docs/**",
+//                                "/swagger-resources/**",
+//                                "/swagger-ui.html",
+//                                "/webjars/**"
+//                        ).permitAll()
+
+                                // مسیرهای Swagger و OpenAPI
+                                .requestMatchers(
+                                        "/v3/api-docs/**",
+                                        "/swagger-ui/**",
+                                        "/swagger-ui.html",
+                                        "/swagger-resources/**",
+                                        "/webjars/**"
+                                ).permitAll()
+
+
                         .requestMatchers(HttpMethod.GET, "/api/notifications/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
+                )
+
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "/webjars/**"
+                        )
+
+
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
+
+
+    */
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(AbstractHttpConfigurer::disable)  // CSRF کل برنامه غیرفعال
+                .cors(cors -> cors.configure(http))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // مسیرهای عمومی پروژه
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/api/users/chat/register").permitAll()
+                        .requestMatchers("/api/users/chat/login").permitAll()
+
+                        // مسیرهای Swagger و OpenAPI باید **اول از همه** باشند
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "http://localhost:1376/swagger",
+                                "/swagger",
+                                "/webjars/**"
+                        ).permitAll()
+
+                        // مسیرهای حفاظت شده
+                        .requestMatchers(HttpMethod.GET, "/api/notifications/**").authenticated()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
+                )
+                // JWT Filter **بعد از permitAll قرار گیرد**
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+
+
 }

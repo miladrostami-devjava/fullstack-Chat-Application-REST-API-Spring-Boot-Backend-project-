@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -76,8 +78,8 @@ public class SessionCleanupService {
      */
     @Scheduled(fixedRate = 60000) // هر 60 ثانیه
     public void cleanExpiredSessions() {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime threshold = now.minusMinutes(SESSION_TIMEOUT_MINUTES);
+       // Instant now = Instant.from(LocalDateTime.now());
+        Instant threshold = Instant.now().minus(Duration.ofMinutes(SESSION_TIMEOUT_MINUTES));
 
         List<UserSession> expiredSessions = userSessionRepository.findByLastActiveAtBefore(threshold);
 

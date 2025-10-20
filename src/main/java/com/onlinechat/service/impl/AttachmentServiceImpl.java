@@ -267,7 +267,7 @@ public class AttachmentServiceImpl implements AttachmentService {
 
 
 
-    @Override
+  /*  @Override
     public boolean isOwnerOrAdmin(UUID attachmentId, String username) {
         Optional<Attachment> opt = attachmentRepository.findById(attachmentId);
         if (opt.isEmpty()) return false;
@@ -277,11 +277,38 @@ public class AttachmentServiceImpl implements AttachmentService {
         // check role
         Optional<ChatUser> userOpt = userRepository.findByUsername(username);
         if (userOpt.isPresent()) {
-            Role r = userOpt.get().getRole();
+            Set<com.onlinechat.domain.model.Role> r = userOpt.get().getRoles();
             if (r == Role.ADMIN) return true;
         }
         return false;
+    }*/
+
+    @Override
+    public boolean isOwnerOrAdmin(UUID attachmentId, String username) {
+        Optional<Attachment> opt = attachmentRepository.findById(attachmentId);
+        if (opt.isEmpty()) return false;
+
+        Attachment attachment = opt.get();
+
+        // بررسی صاحب فایل
+        if (attachment.getUploadedBy() != null && attachment.getUploadedBy().getUsername().equals(username)) {
+            return true;
+        }
+
+        // بررسی نقش ADMIN از دیتابیس
+        Optional<ChatUser> userOpt = userRepository.findByUsername(username);
+        if (userOpt.isPresent()) {
+            Set<com.onlinechat.domain.model.Role> roles = userOpt.get().getRoles();
+            boolean isAdmin = roles.stream()
+                    .anyMatch(role -> role.getName().equalsIgnoreCase("ADMIN"));
+            return isAdmin;
+        }
+
+        return false;
     }
+
+
+/*
 
     @Override
     public boolean isOwnerOrAdminByMessage(UUID messageId, String username) {
@@ -290,10 +317,34 @@ public class AttachmentServiceImpl implements AttachmentService {
         ChatMessage m = mOpt.get();
         if (m.getSender() != null && m.getSender().getUsername().equals(username)) return true;
         Optional<ChatUser> userOpt = userRepository.findByUsername(username);
-        return userOpt.map(chatUser -> chatUser.getRole() == Role.ADMIN).orElse(false);
+        return userOpt.map(chatUser -> chatUser.getRoles() == Role.ADMIN).orElse(false);
     }
+*/
+
 
     @Override
+    public boolean isOwnerOrAdminByMessage(UUID messageId, String username) {
+        Optional<ChatMessage> mOpt = messageRepository.findById(messageId);
+        if (mOpt.isEmpty()) return false;
+
+        ChatMessage message = mOpt.get();
+
+        // بررسی صاحب پیام
+        if (message.getSender() != null && message.getSender().getUsername().equals(username)) {
+            return true;
+        }
+
+        // بررسی نقش ADMIN
+        Optional<ChatUser> userOpt = userRepository.findByUsername(username);
+        return userOpt.map(user ->
+                user.getRoles().stream()
+                        .anyMatch(role -> role.getName().equalsIgnoreCase("ADMIN"))
+        ).orElse(false);
+    }
+
+
+
+ /*   @Override
     public boolean canAccess(UUID attachmentId, String username) {
         Optional<Attachment> opt = attachmentRepository.findById(attachmentId);
         if (opt.isEmpty()) return false;
@@ -317,6 +368,40 @@ public class AttachmentServiceImpl implements AttachmentService {
         // otherwise deny
         return false;
     }
+*/
+
+
+    @Override
+    public boolean canAccess(UUID attachmentId, String username) {
+        Optional<Attachment> opt = attachmentRepository.findById(attachmentId);
+        if (opt.isEmpty()) return false;
+
+        Attachment attachment = opt.get();
+
+        // بررسی مالک فایل یا ADMIN
+        if (attachment.getUploadedBy() != null && attachment.getUploadedBy().getUsername().equals(username)) {
+            return true;
+        }
+        Optional<ChatUser> userOpt = userRepository.findByUsername(username);
+        if (userOpt.isPresent() && userOpt.get().getRoles().stream()
+                .anyMatch(role -> role.getName().equalsIgnoreCase("ADMIN"))) {
+            return true;
+        }
+
+        // اگر فایل به یک اتاق مرتبط است -> بررسی شرکت‌کننده
+        if (attachment.getRoom() != null) {
+            return chatRoomService.isParticipant(attachment.getRoom().getId(), username);
+        }
+
+        // اگر فایل به پیام مرتبط است -> بررسی شرکت‌کننده پیام
+        if (attachment.getChatMessage() != null && attachment.getChatMessage().getRoom() != null) {
+            return chatRoomService.isParticipant(attachment.getChatMessage().getRoom().getId(), username);
+        }
+
+        // دسترسی دیگر داده نمی‌شود
+        return false;
+    }
+
 
 
     @Override

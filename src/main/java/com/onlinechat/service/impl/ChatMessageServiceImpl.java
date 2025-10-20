@@ -176,12 +176,28 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
 
 
+/*
     private boolean isAdmin(String username) {
         return userRepository.findByUsername(username)
                 .map(user -> user.getRole() == Role.ADMIN)
                 .orElse(false);
     }
+*/
 
+    private boolean isAdmin(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> user.getRoles().stream()
+                        .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName())))
+                .orElse(false);
+    }
+
+    //برای هر نقش دلخواه
+    private boolean hasRole(String username, String roleName) {
+        return userRepository.findByUsername(username)
+                .map(user -> user.getRoles().stream()
+                        .anyMatch(role -> roleName.equalsIgnoreCase(role.getName())))
+                .orElse(false);
+    }
 
 
 

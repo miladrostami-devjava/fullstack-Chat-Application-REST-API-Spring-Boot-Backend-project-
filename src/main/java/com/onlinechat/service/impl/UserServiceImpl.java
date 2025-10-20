@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -44,13 +45,17 @@ public class UserServiceImpl implements UserService {
             throw new ConflictException("Email already registered");
         }
 
-        ChatUser user = UserMapper.toEntity(dto);
+        ChatUser user = userMapper.toEntity(dto);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRole(Role.USER);
+
+        com.onlinechat.domain.model.Role defaultRole = new com.onlinechat.domain.model.Role();
+        defaultRole.setName("USER");
+        user.setRoles(Set.of(defaultRole));
+       // user.setRole(Role.USER);
         user.setStatus(UserStatus.OFFLINE);
         user.setLastActiveAt(Instant.now());
         ChatUser saved = userRepository.save(user);
-        return UserMapper.toUserDTO(saved);
+        return userMapper.toDto(saved);
     }
 
     @Override
@@ -58,7 +63,7 @@ public class UserServiceImpl implements UserService {
     public UserDTO getById(UUID id) {
         ChatUser u = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
-        return UserMapper.toUserDTO(u);
+        return userMapper.toDto(u);
     }
 
     @Override
@@ -66,20 +71,20 @@ public class UserServiceImpl implements UserService {
     public UserDTO getByUsername(String username) {
         ChatUser u = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
-        return UserMapper.toUserDTO(u);
+        return userMapper.toDto(u);
     }
 
     @Override
     @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
     public Page<UserDTO> search(String q, Pageable pageable) {
         Page<ChatUser> page = userRepository.searchByUsernameOrEmail(q, pageable);
-        return page.map(UserMapper::toUserDTO);
+        return page.map(userMapper::toDto);
     }
 
     @Override
     public List<UserDTO> findActiveSince(Instant since) {
         List<ChatUser> list = userRepository.findActiveUsersSince(since);
-        return list.stream().map(UserMapper::toUserDTO).collect(Collectors.toList());
+        return list.stream().map(userMapper::toDto).collect(Collectors.toList());
     }
 
     @Override

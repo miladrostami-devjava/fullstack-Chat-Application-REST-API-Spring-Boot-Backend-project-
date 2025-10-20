@@ -3,10 +3,11 @@ package com.onlinechat.service.impl;
 
 import com.onlinechat.domain.dto.*;
 import com.onlinechat.domain.model.ChatUser;
-import com.onlinechat.domain.model.enums.Role;
+import com.onlinechat.domain.model.Role;
 import com.onlinechat.domain.model.enums.UserStatus;
 import com.onlinechat.domain.model.mapper.UserMapper;
 import com.onlinechat.repository.ChatUserRepository;
+import com.onlinechat.repository.RoleRepository;
 import com.onlinechat.service.ChatUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -29,6 +31,7 @@ public class ChatUserServiceImpl implements ChatUserService {
     private final ChatUserRepository userRepository;
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
+    private final RoleRepository roleRepository;
 
     @Override
     public UserDTO registerUser(UserRegistrationDTO dto) {
@@ -37,9 +40,10 @@ public class ChatUserServiceImpl implements ChatUserService {
         if (userRepository.existsByEmail(dto.getEmail()))
             throw new IllegalArgumentException("Email already exists");
 
-        ChatUser user = UserMapper.toEntity(dto);
+        ChatUser user = UserMapper.toEntityManual(dto);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRole(Role.USER);
+        Role userRole = roleRepository.findByName("USER").orElseThrow(()-> new RuntimeException("Default USER role not found"));
+        user.setRoles(Set.of(userRole));
         user.setStatus(UserStatus.OFFLINE);
         user.setLastActiveAt(Instant.now());
 
@@ -96,7 +100,6 @@ public class ChatUserServiceImpl implements ChatUserService {
     }
 
     @Override
-
     @PreAuthorize("#id == principal.id or hasRole('ADMIN')")
     public void updateUserStatus(UUID id, UserStatus status) {
         userRepository.updateUserStatus(id, status);

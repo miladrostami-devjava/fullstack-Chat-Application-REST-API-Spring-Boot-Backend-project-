@@ -32,6 +32,7 @@ public class UserRegistrationDTO {
     private String country;
     private String city;
     private String state;
+    private String status;
     private String postalCode;
     private String addressLine1;
     private String addressLine2;
