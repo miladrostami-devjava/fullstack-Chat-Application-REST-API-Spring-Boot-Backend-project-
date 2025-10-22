@@ -31,8 +31,12 @@ public interface UserMapper {
      * نگاشت از Entity -> DTO
      * دقت: roles (Set<Role>) -> roles (Set<String>) با expression تبدیل می‌شود
      */
-    @Mapping(target = "roles",
+ /*   @Mapping(target = "roles",
             expression = "java(chatUser.getRoles() == null ? null : chatUser.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet()))")
+    UserDTO toDto(ChatUser chatUser);*/
+
+
+    @Mapping(target = "roles",qualifiedByName = "rolesToNames")
     UserDTO toDto(ChatUser chatUser);
 
 

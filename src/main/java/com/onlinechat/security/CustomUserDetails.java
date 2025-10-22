@@ -5,7 +5,9 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class CustomUserDetails implements UserDetails {
@@ -17,14 +19,25 @@ public class CustomUserDetails implements UserDetails {
     }
 
 
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return user.getRoles().stream()
-                .flatMap(role -> role.getPermissions().stream())
-                .map(permission -> new SimpleGrantedAuthority(permission.getName()))
-                .collect(Collectors.toList());
+        List<GrantedAuthority> authorities = new ArrayList<>();
+
+        // اضافه کردن role ها با پیشوند ROLE_
+        user.getRoles().forEach(role -> authorities.add(
+                new SimpleGrantedAuthority("ROLE_" + role.getName())
+        ));
+
+        // اضافه کردن permissionها
+        user.getRoles().forEach(role ->
+                role.getPermissions().forEach(permission ->
+                        authorities.add(new SimpleGrantedAuthority(permission.getName()))
+                )
+        );
+
+        return authorities;
     }
+
 
     @Override
     public String getPassword() {
@@ -56,3 +69,12 @@ public class CustomUserDetails implements UserDetails {
         return UserDetails.super.isEnabled();
     }
 }
+
+
+   /* @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return user.getRoles().stream()
+                .flatMap(role -> role.getPermissions().stream())
+                .map(permission -> new SimpleGrantedAuthority(permission.getName()))
+                .collect(Collectors.toList());
+    }*/

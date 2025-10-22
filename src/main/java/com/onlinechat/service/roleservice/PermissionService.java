@@ -4,6 +4,7 @@ import com.onlinechat.domain.dto.PermissionRequest;
 import com.onlinechat.domain.dto.PermissionResponse;
 import com.onlinechat.domain.model.Permission;
 import com.onlinechat.repository.PermissionRepository;
+import com.onlinechat.security.util.RoleCheckerUtil;
 import com.onlinechat.service.auditlog.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -21,6 +22,7 @@ public class PermissionService {
 
     private final PermissionRepository permissionRepository;
     private final AuditLogService auditLogService;
+    private final RoleCheckerUtil roleCheckerUtil;
 
 
 
@@ -35,6 +37,9 @@ public class PermissionService {
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public PermissionResponse createPermission(PermissionRequest request) {
+
+        roleCheckerUtil.validateRoleDirect("SUPER_ADMIN");
+
         Permission permission = new Permission();
         permission.setName(request.getName());
         permission.setDescription(request.getDescription());

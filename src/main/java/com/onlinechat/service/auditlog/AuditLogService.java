@@ -23,6 +23,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.chrono.ChronoLocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +41,10 @@ public class AuditLogService {
             String oldJson = oldValue != null ? objectMapper.writeValueAsString(oldValue) : null;
             String newJson = newValue != null ? objectMapper.writeValueAsString(newValue) : null;
 
+            Instant nowInstant = Instant.now();
+            LocalDateTime timestamp = LocalDateTime.ofInstant(nowInstant, ZoneId.systemDefault());
+
+
             AuditLog log = AuditLog.builder()
                     .entityType(entityType)
                     .entityId(entityId)
@@ -47,7 +52,8 @@ public class AuditLogService {
                     .performedBy(performedBy)
                     .oldValue(oldJson)
                     .newValue(newJson)
-                    .timestamp(LocalDateTime.from(Instant.now()))
+                  //  .timestamp(LocalDateTime.from(Instant.now()))
+                    .timestamp(timestamp)
                     .build();
 
             auditLogRepository.save(log);
@@ -91,15 +97,18 @@ public class AuditLogService {
 
     public List<AuditLogResponse> getFilteredLogs(String entityType, String action, String performedBy,
                                                   LocalDateTime fromDate, LocalDateTime toDate) {
+        ZoneId zone = ZoneId.systemDefault();
 
         return auditLogRepository.findAll().stream()
                 .filter(log -> entityType == null || log.getEntityType().equalsIgnoreCase(entityType))
                 .filter(log -> action == null || log.getAction().equalsIgnoreCase(action))
                 .filter(log -> performedBy == null || log.getPerformedBy().equalsIgnoreCase(performedBy))
-                .filter(log -> fromDate == null || log.getTimestamp()
-                        .isAfter(ChronoLocalDateTime.from(fromDate.atZone(java.time.ZoneId.systemDefault()).toInstant())))
-                .filter(log -> toDate == null || log.getTimestamp()
-                        .isBefore(ChronoLocalDateTime.from(toDate.atZone(java.time.ZoneId.systemDefault()).toInstant())))
+//                .filter(log -> fromDate == null || log.getTimestamp()
+//                        .isAfter(ChronoLocalDateTime.from(fromDate.atZone(java.time.ZoneId.systemDefault()).toInstant())))
+//                .filter(log -> toDate == null || log.getTimestamp()
+//                        .isBefore(ChronoLocalDateTime.from(toDate.atZone(java.time.ZoneId.systemDefault()).toInstant())))
+                .filter(auditLog -> fromDate != null || auditLog.getTimestamp().isAfter(fromDate))
+                .filter(auditLog -> toDate != null || auditLog.getTimestamp().isBefore(toDate))
                 .map(this::toResponse)
                 .toList();
     }

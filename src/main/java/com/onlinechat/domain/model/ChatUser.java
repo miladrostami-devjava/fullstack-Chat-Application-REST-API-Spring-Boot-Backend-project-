@@ -81,4 +81,11 @@ public class ChatUser {
     private Set<com.onlinechat.domain.model.Role> roles = new HashSet<>();
 
 
+    public void addRole(Role role) {
+        this.roles.add(role);
+        role.getUsers().add(this); // دوطرفه کردن ارتباط
+    }
+
+
+
 }

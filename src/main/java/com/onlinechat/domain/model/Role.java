@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,8 +25,8 @@ public class Role {
             inverseJoinColumns = @JoinColumn(name = "permission_id"))
     private Set<Permission> permissions;
 
-    @ManyToMany(mappedBy = "roles")
-    private Set<ChatUser> users;
+    @ManyToMany(mappedBy = "roles" ,fetch = FetchType.EAGER)
+    private Set<ChatUser> users = new HashSet<>();
 
 
 }

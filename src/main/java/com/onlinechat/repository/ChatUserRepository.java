@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,11 @@ import java.util.UUID;
  */
 @Repository
 public interface ChatUserRepository extends JpaRepository<ChatUser, UUID> {
+
+    boolean existsByUsernameAndRoles_NameIgnoreCase(String username, String roleName);
+    boolean existsByUsernameAndRoles_NameInIgnoreCase(String username, Set<String> roleNames);
+
+
 
     Optional<ChatUser> findByUsername(String username);
 

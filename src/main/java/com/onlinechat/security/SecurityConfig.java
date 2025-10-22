@@ -3,6 +3,7 @@ package com.onlinechat.security;
 
 import com.onlinechat.security.jwt.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.*;
@@ -19,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 @RequiredArgsConstructor
 @EnableMethodSecurity
+//@ConditionalOnProperty(prefix = "app.security",name = "enabled",havingValue = "true",matchIfMissing = true)
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
@@ -28,7 +30,45 @@ public class SecurityConfig {
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(AbstractHttpConfigurer::disable)  // CSRF کل برنامه غیرفعال
+                .cors(cors -> cors.configure(http))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // مسیرهای عمومی پروژه
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/api/permissions").permitAll()
+                        .requestMatchers("/api/roles").permitAll()
+                        .requestMatchers("/api/users/chat/register").permitAll()
+                        .requestMatchers("/api/users/chat/login").permitAll()
+                        .requestMatchers("/api/users/chat/**").hasAnyRole("ADMIN","SUPER_ADMIN")
 
+                        // مسیرهای Swagger و OpenAPI باید **اول از همه** باشند
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "http://localhost:1376/swagger",
+                                "/swagger",
+                                "/webjars/**"
+                        ).permitAll()
+
+
+                        // مسیرهای حفاظت شده
+                        .requestMatchers(HttpMethod.GET, "/api/notifications/**").authenticated()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
+                )
+                // JWT Filter **بعد از permitAll قرار گیرد**
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+}
 /*    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -84,42 +124,3 @@ public class SecurityConfig {
 
 
     */
-
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable)  // CSRF کل برنامه غیرفعال
-                .cors(cors -> cors.configure(http))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        // مسیرهای عمومی پروژه
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/ws/**").permitAll()
-                        .requestMatchers("/api/users/chat/register").permitAll()
-                        .requestMatchers("/api/users/chat/login").permitAll()
-
-                        // مسیرهای Swagger و OpenAPI باید **اول از همه** باشند
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/swagger-resources/**",
-                                "http://localhost:1376/swagger",
-                                "/swagger",
-                                "/webjars/**"
-                        ).permitAll()
-
-                        // مسیرهای حفاظت شده
-                        .requestMatchers(HttpMethod.GET, "/api/notifications/**").authenticated()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                // JWT Filter **بعد از permitAll قرار گیرد**
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
-
-        return http.build();
-    }
-
-
-
-}

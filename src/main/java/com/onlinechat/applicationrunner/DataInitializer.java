@@ -3,6 +3,7 @@ package com.onlinechat.applicationrunner;
 import com.onlinechat.domain.model.ChatUser;
 import com.onlinechat.domain.model.Permission;
 import com.onlinechat.domain.model.Role;
+import com.onlinechat.domain.model.enums.UserStatus;
 import com.onlinechat.repository.ChatUserRepository;
 import com.onlinechat.repository.PermissionRepository;
 import com.onlinechat.repository.RoleRepository;
@@ -11,6 +12,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -49,14 +52,48 @@ public class DataInitializer implements ApplicationRunner {
                 });
 
         // 3️⃣ ایجاد کاربر SUPER_ADMIN اگر وجود ندارد
+        // ... داخل متد run، بعد از ساختن superAdminRole:
         if (!userRepository.existsByUsername("superadmin")) {
-            ChatUser superAdmin = new ChatUser();
-            superAdmin.setUsername("superadmin");
-            superAdmin.setEmail("superadmin@chatapp.com");
-            superAdmin.setPassword(passwordEncoder.encode("SuperSecret123!"));
-            superAdmin.setRoles(Set.of(superAdminRole));
-            userRepository.save(superAdmin);
-            System.out.println("SUPER_ADMIN user created successfully");
+            ChatUser superAdmin = ChatUser.builder()
+                    .username("superadmin") // username متعلق به superadmin
+                    .email("superadmin@chatapp.com") // ایمیل اختصاصی superadmin
+                    .password(passwordEncoder.encode("SuperSecret123!")) // رمز هش‌شده برای superadmin
+                    .phoneNumber("+10000000000") // شماره‌ی تماس اختصاصی superadmin (باید یکتا باشد)
+                    .firstName("System") // نام اول: مشخص می‌کند این رکورد مربوط به superadmin است
+                    .lastName("Administrator") // نام خانوادگی: نمایش‌دهنده نقش superadmin
+                    .dateOfBirth(LocalDate.of(1992, 5, 4)) // تاریخ تولد نمونه مرتبط با superadmin
+                    .gender("NotSpecified") // جنسیت برای superadmin
+                    .nationality("Global") // ملیت: نشان‌دهنده حساب سیستمی superadmin
+                    .country("Global") // کشور: اشاره به حساب سطح سیستمی superadmin
+                    .city("SystemCity")
+                    .state("SystemState")
+                    .postalCode("00000")
+                    .addressLine1("SuperAdmin Headquarters") // آدرس مرتبط با superadmin
+                    .addressLine2("Managed by System")
+                    .profileImageUrl("https://example.com/images/superadmin.png") // عکس پروفایل پیش‌فرض superadmin
+                    .biography("Super administrator account. Do not remove. This account owns all system-level permissions.") // بایو که اشاره به superadmin دارد
+                    .jobTitle("System Super Administrator") // عنوان شغلی: superadmin
+                    .company("OnlineChat System")
+                    .website("https://admin.onlinechat.example")
+                    .socialFacebook("https://facebook.com/superadmin")
+                    .socialTwitter("https://twitter.com/superadmin")
+                    .socialLinkedIn("https://linkedin.com/in/superadmin")
+                    .socialInstagram("https://instagram.com/superadmin")
+                    .language("en")
+                    .timezone("UTC")
+                    .status(UserStatus.ONLINE) // وضعیت: فعال برای superadmin
+                    .lastActiveAt(Instant.now()) // زمان آخرین فعالیت به عنوان حال حاضر برای superadmin
+                   // .roles(Set.of(superAdminRole)) // نقش SUPER_ADMIN متصل به کاربر
+                    .build();
+// اگر roles نال بود، مقداردهی کن
+            if (superAdmin.getRoles() == null) {
+                superAdmin.setRoles(new HashSet<>());
+            }
+            // اضافه کردن نقش با متد کمکی برای دوطرفه کردن ارتباط
+            superAdmin.addRole(superAdminRole);
+          //  userRepository.save(superAdmin);
+            userRepository.saveAndFlush(superAdmin);
+            System.out.println("SUPER_ADMIN user created successfully with full profile");
         }
     }
 

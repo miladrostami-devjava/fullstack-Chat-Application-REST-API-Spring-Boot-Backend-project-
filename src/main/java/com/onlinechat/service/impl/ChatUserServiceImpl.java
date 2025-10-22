@@ -33,6 +33,7 @@ public class ChatUserServiceImpl implements ChatUserService {
     private final PasswordEncoder passwordEncoder;
     private final RoleRepository roleRepository;
 
+
     @Override
     public UserDTO registerUser(UserRegistrationDTO dto) {
         if (userRepository.existsByUsername(dto.getUsername()))
@@ -100,7 +101,7 @@ public class ChatUserServiceImpl implements ChatUserService {
     }
 
     @Override
-    @PreAuthorize("#id == principal.id or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_WRITE') or hasRole('SUPER_ADMIN')")
     public void updateUserStatus(UUID id, UserStatus status) {
         userRepository.updateUserStatus(id, status);
     }
