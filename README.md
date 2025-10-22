@@ -1,4 +1,4 @@
-# 💬 Chat Application REST API
+# 💬 Chat Application REST API 
 
 > **Version:** 2.8.13  
 > **Specification:** OpenAPI 3.1  
